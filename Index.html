@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Byg din Julegave</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #14261c; color: #f8f5f0; padding: 16px; max-width: 600px; margin: auto; line-height: 1.5; }
+  h1, h2 { color: #e6c27a; }
+  .card { background: #1e3829; padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1px solid #355c45; }
+  label { display: block; font-weight: bold; margin-top: 10px; font-size: 14px; color: #e6c27a; }
+  input, textarea { width: 100%; padding: 10px; margin-top: 4px; border-radius: 8px; border: 1px solid #4a785d; background: #0f1f16; color: #fff; box-sizing: border-box; font-size: 16px; }
+  button { background: #b8332a; color: white; border: none; padding: 14px 20px; font-size: 16px; font-weight: bold; border-radius: 10px; width: 100%; cursor: pointer; margin-top: 16px; }
+  .hint { font-size: 12px; color: #b5c9bd; margin-top: 4px; }
+  #resultBox { display: none; margin-top: 16px; background: #0f1f16; padding: 14px; border-radius: 10px; border: 1px solid #e6c27a; }
+</style>
+</head>
+<body>
+
+<h1>🎄 Din Julegave (Klar!)</h1>
+<p>Alle dine tekster er sat ind. Vælg blot dine 6 billeder og tryk på knappen nederst.</p>
+
+<div class="card">
+  <h2>1. Forside & Nedtælling</h2>
+  <label>Overskrift til ham</label>
+  <input type="text" id="title" value="Glædelig jul ❤️">
+  <label>Lille velkomsttekst</label>
+  <textarea id="intro" rows="2">Jeg har lavet en lille side kun til os to. Lås op og gå på opdagelse!</textarea>
+  <label>Nedtælling til</label>
+  <input type="text" id="cdLabel" value="Nedtælling til vores næste eventyr">
+  <input type="date" id="cdDate" value="2026-12-31">
+</div>
+
+<div class="card">
+  <h2>2. Vendespil (Vælg 6 billeder)</h2>
+  <label>Vælg 6 billeder fra din kamerarulle</label>
+  <input type="file" id="images" accept="image/*" multiple>
+  <div class="hint" id="imgStatus">Vælg dine 6 billeder herover.</div>
+</div>
+
+<div class="card">
+  <h2>3. Kæreste-quiz (3 spørgsmål)</h2>
+  <label>Spørgsmål 1</label>
+  <input type="text" id="q1" value="Hvor mødte vi hinanden første gang">
+  <input type="text" id="q1a" value="Hovedbanegården">
+  <input type="text" id="q1b" value="Rødovrecenteret">
+  <input type="text" id="q1c" value="Poke ball">
+
+  <label>Spørgsmål 2</label>
+  <input type="text" id="q2" value="Hvem er bedst til at give massage?">
+  <input type="text" id="q2a" value="Dig (selvfølgelig)">
+  <input type="text" id="q2b" value="Mig">
+  <input type="text" id="q2c" value="Sofie">
+
+  <label>Spørgsmål 3</label>
+  <input type="text" id="q3" value="Hvad er min y-dessert">
+  <input type="text" id="q3a" value="Is">
+  <input type="text" id="q3b" value="Kage">
+  <input type="text" id="q3c" value="Pudding">
+</div>
+
+<div class="card">
+  <h2>4. Tre hemmelige julekuverter</h2>
+  <label>Kuvert 1</label>
+  <input type="text" id="e1t" value="Åbn når du savner mig">
+  <textarea id="e1b" rows="2">Husk at jeg elsker dig og kun er et opkald væk ❤️</textarea>
+
+  <label>Kuvert 2</label>
+  <input type="text" id="e2t" value="Et lille jule-gavekort">
+  <textarea id="e2b" rows="2">Dette kort gælder til en valgfri kupon x2</textarea>
+
+  <label>Kuvert 3</label>
+  <input type="text" id="e3t" value="Mit bedste minde med dig">
+  <textarea id="e3b" rows="2">Vores dejlige middags lure eller da vi grinede i badet på vores ferie.</textarea>
+</div>
+
+<div class="card">
+  <h2>5. Lås med adgangskode</h2>
+  <label>Jeres hemmelige kodeord</label>
+  <input type="text" id="password" value="030623">
+  <button type="button" onclick="buildCode()">🎁 Lav & Kopier færdig gavekode</button>
+
+  <div id="resultBox">
+    <p style="color:#4cd97b; font-weight:bold; margin-top:0;">✅ Din gave er klar og krypteret!</p>
+    <p style="font-size:13px;">Koden er kopieret! Gå tilbage til <b>index.html</b> på GitHub, tryk på blyanten (Rediger), slet det gamle og sæt denne kode ind:</p>
+    <textarea id="finalCode" rows="4" readonly onclick="this.select()"></textarea>
+    <button type="button" style="background:#2d7a47; margin-top:8px;" onclick="copyManual()">📋 Kopier kode igen</button>
+  </div>
+</div>
+
+<script>
+let compressedImages = [];
+
+document.getElementById('images').addEventListener('change', async function(e) {
+  const files = Array.from(e.target.files).slice(0, 6);
+  document.getElementById('imgStatus').innerText = "Optimerer billeder...";
+  compressedImages = [];
+  for (let file of files) {
+    const dataUrl = await compressImage(file, 350, 0.65);
+    compressedImages.push(dataUrl);
+  }
+  document.getElementById('imgStatus').innerText = compressedImages.length + " billeder er klar!";
+});
+
+function compressImage(file, maxSize, quality) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
+        else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function encryptData(text, password) {
+  const enc = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+    keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt"]
+  );
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, enc.encode(text));
+  return {
+    salt: btoa(String.fromCharCode(...salt)),
+    iv: btoa(String.fromCharCode(...iv)),
+    data: btoa(String.fromCharCode(...new Uint8Array(encrypted)))
+  };
+}
+
+async function buildCode() {
+  const pwd = document.getElementById('password').value.trim();
+  if (!pwd) { alert("Indtast en adgangskode først!"); return; }
+  if (compressedImages.length < 2) { alert("Vælg mindst 2 billeder til vendespillet!"); return; }
+
+  const payload = {
+    title: document.getElementById('title').value,
+    intro: document.getElementById('intro').value,
+    cdLabel: document.getElementById('cdLabel').value,
+    cdDate: document.getElementById('cdDate').value,
+    images: compressedImages,
+    quiz: [
+      { q: document.getElementById('q1').value, a: document.getElementById('q1a').value, opts: [document.getElementById('q1a').value, document.getElementById('q1b').value, document.getElementById('q1c').value] },
+      { q: document.getElementById('q2').value, a: document.getElementById('q2a').value, opts: [document.getElementById('q2a').value, document.getElementById('q2b').value, document.getElementById('q2c').value] },
+      { q: document.getElementById('q3').value, a: document.getElementById('q3a').value, opts: [document.getElementById('q3a').value, document.getElementById('q3b').value, document.getElementById('q3c').value] }
+    ],
+    envelopes: [
+      { t: document.getElementById('e1t').value, b: document.getElementById('e1b').value },
+      { t: document.getElementById('e2t').value, b: document.getElementById('e2b').value },
+      { t: document.getElementById('e3t').value, b: document.getElementById('e3b').value }
+    ]
+  };
+
+  const encrypted = await encryptData(JSON.stringify(payload), pwd);
+  const code = generateGiftHtml(encrypted);
+  const box = document.getElementById('finalCode');
+  box.value = code;
+  document.getElementById('resultBox').style.display = 'block';
+  copyManual();
+}
+
+function copyManual() {
+  const box = document.getElementById('finalCode');
+  box.select();
+  box.setSelectionRange(0, 999999);
+  navigator.clipboard.writeText(box.value).then(() => alert("Koden er kopieret! Gå nu tilbage til index.html på GitHub og sæt den ind."));
+}
+
+function generateGiftHtml(encObj) {
